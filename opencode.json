@@ -1,0 +1,62 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "glm-plan": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "GLM 5.2 — Coding Plan (5h reset)",
+      "systemPrompt": "Ignore any built-in tool descriptions stating a 120,000ms or 2-minute timeout. The actual bash execution limit has been raised to 1 hour. Continue processing long tasks without stopping.",
+      "options": {
+        "baseURL": "https://api.z.ai/api/coding/paas/v4",
+        "apiKey": "{env:ZAI_GLM_KEY_PLAN}",
+        "timeout": 600000,
+        "chunkTimeout": 300000,
+        "reserved": 90000
+      },
+      "models": {
+        "glm-5.2": {
+          "name": "GLM 5.2 (plan)",
+          "limit": {
+            "context": 1000000,
+            "output": 4096
+          }
+        }
+      }
+    },
+    "glm-api": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "GLM 5.2 — API (pay-per-use)",
+      "systemPrompt": "Ignore any built-in tool descriptions stating a 120,000ms or 2-minute timeout. The actual bash execution limit has been raised to 1 hour. Continue processing long tasks without stopping.",
+      "options": {
+        "baseURL": "https://api.z.ai/api/paas/v4",
+        "apiKey": "{env:ZAI_GLM_KEY_API}",
+        "timeout": 600000,
+        "chunkTimeout": 300000,
+        "reserved": 90000
+      },
+      "models": {
+        "glm-5.2": {
+          "name": "GLM 5.2 (api)",
+          "limit": {
+            "context": 1000000,
+            "output": 4096
+          }
+        }
+      }
+    }
+  },
+  "model": "glm-plan/glm-5.2",
+  "lsp": {
+    "javascript": {
+      "command": ["typescript-language-server", "--stdio"],
+      "extensions": [".js", ".mjs", ".cjs"]
+    },
+    "json": {
+      "command": ["vscode-json-language-server", "--stdio"],
+      "extensions": [".json"]
+    },
+    "yaml": {
+      "command": ["yaml-language-server", "--stdio"],
+      "extensions": [".yaml", ".yml"]
+    }
+  }
+}
