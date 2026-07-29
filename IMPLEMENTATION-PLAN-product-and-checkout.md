@@ -4,16 +4,21 @@
 **Audience:** Architect + Implementer (2-engineer delivery team), Lead (git approval)
 **Status:** Proposed build sequence — 9 weekly deliveries
 
+<<<<<<< HEAD
 This plan takes all 51 BRD requirements and lays them out as a dependency graph, then splits that graph into nine one-week deliveries for a team of two engineers. Every requirement is built test-first: a red phase (write the test, agree it with the architect) before a green phase (build it until the test passes).
 
 It doesn't replace `PLAN-product-and-checkout.md`, an earlier workstream-based draft written against BRD v1.4. This document is newer, targets the current v3.0 baseline, and adds the scheduling detail — weekly sequencing, T-shirt sizes, day counts — that the earlier draft didn't have.
 
 *How to read this document:* §1–2 set the ground rules. §3 shows the whole build as one graph. §4 is a flat lookup table if you just need an ID's size or prerequisite. §5 is the actual week-by-week plan, written to be read straight through — start there if you want the substance.
+=======
+> This plan sequences all 51 BRD requirements into an acyclic dependency graph, split into nine 1-week deliveries for a team of exactly two engineers, built under test-driven development (red phase → green phase per week). It supersedes nothing in `PLAN-product-and-checkout.md` (an earlier workstream-based draft against BRD v1.4) — it's a delivery-scheduling view against the current v3.0 baseline, with T-shirt sizing and calendar estimates the earlier draft didn't carry.
+>>>>>>> f01f3a13ac42a94bee41d61e14a3cd2e42fa4e32
 
 ---
 
 ## 1. Method & assumptions
 
+<<<<<<< HEAD
 The BRD's Section 5 defines three roles — Architect, Implementer, Lead. This plan is staffed by exactly **two engineers**, so they split Architect/Implementer duties by track and swap on review: whoever isn't writing a given week's code reviews its red-phase tests before green-phase work starts. The Lead's git-approval gate sits outside engineering capacity and isn't counted in the day estimates.
 
 **Capacity.** Two engineers, five days each, is 10 person-days of nominal weekly capacity. Week 1 (standing up the environment) and Week 6 (the 1 GB upload/archive pipeline) run over that on purpose — they're genuinely heavier — and Weeks 8–9 run under it, so the overrun is absorbed as buffer rather than becoming schedule risk.
@@ -246,6 +251,109 @@ flowchart TD
 ## 4. Requirement lookup table
 
 A flat index — every ID, its prerequisites, and its size, in delivery order. Use this for a quick lookup; use §5 for the actual narrative plan and its red/green tests.
+=======
+The BRD's Section 5 defines three roles — Architect, Implementer, Lead. This plan is staffed by exactly **two engineers**, so the two split Architect/Implementer duties per track and swap on review: whoever is not writing a given week's code reviews its red-phase tests before green-phase work starts. The Lead's git-approval gate sits outside engineering capacity and isn't counted in the estimates below.
+
+- **Capacity.** 2 engineers × 5 working days = 10 person-days of nominal weekly capacity. Week 1 (environment stand-up) and Week 6 (the 1 GB upload/archive pipeline) run over this by design; Weeks 8–9 run under, absorbing that overflow as buffer rather than schedule risk.
+- **T-shirt sizing.** Each size is a person-day budget covering *both* TDD phases — red-phase test authoring/architect review and green-phase implementation/approval — for that one requirement:
+
+  | Size | Budget |
+  |---|---|
+  | XS | 0.5 day |
+  | S | 1 day |
+  | M | 2 days |
+  | L | 3 days |
+  | XL | 5 days |
+
+- **Red/green cadence.** Within each week: the pair drafts and agrees the week's tests first (red), automated as much as possible against an existing JS unit-testing framework (Jest, DOM-testing-library for render assertions, plus Lambda unit tests), then implements to green. Each week below lists its red-phase test focus and green-phase exit condition.
+- **Non-BRD prerequisites.** Six `INFRA-*`/`API-*` tasks are added — not BRD IDs, but the concrete AWS work every downstream requirement stands on. They're sized and sequenced like BRD requirements and appear in the register (§4).
+- **GEN-01…09.** Baseline decisions rather than user-facing surfaces; sized small and scheduled in Week 1 alongside the infra task that encodes them (e.g. GEN-05's availability flag lands with the DynamoDB schema).
+
+## 2. Architecture baseline
+
+Fixed by the brief; every prerequisite edge below assumes it.
+
+- **Front end** — single-page app on a static-website-hosted S3 bucket; vanilla JS History API router; all page transitions are client-side, no full reloads.
+- **Back end** — AWS Lambda behind API Gateway, one function per bounded operation (product read/write, checkout session, webhook receiver, download-token issuance, recovery lookup).
+- **Data** — DynamoDB: `Products`, `Transactions`, `RecoveryAttempts`, `TaxCodeMappings`, `DownloadTokens`.
+- **Files** — private S3 bucket for source assets and generated ZIP archives, served only through presigned, tokenized Lambda-issued URLs (never a public/static path).
+- **Auth** — Cognito user pool for the Admin Interface only; the customer path stays unauthenticated guest checkout throughout.
+- **Payments/tax** — Stripe embedded Payment Element + Stripe Tax; no Stripe Connect.
+- **Deployment** — CloudFormation stack(s) for all of the above; no manually-clicked resources.
+
+## 3. Dependency graph (epic level)
+
+Each week is a subgraph of parallel work; arrows are the prerequisite edges that force sequencing. Requirement-by-requirement edges are in the register (§4).
+
+```mermaid
+flowchart LR
+  subgraph W1["Week 1 · Foundation"]
+    INFRA["AWS infra: S3, API GW,\nDynamoDB, Cognito"]
+    GEN["Baseline decisions\nGEN-01…09"]
+  end
+  subgraph W2["Week 2 · Catalog core"]
+    ADMINCORE["Admin: product CRUD + auth gate"]
+    PPCORE["Product Page: identity block"]
+  end
+  subgraph W3["Week 3 · Rich content"]
+    ADMINMEDIA["Admin: images + rich-text editor"]
+    PPMEDIA["Product Page: gallery + description"]
+  end
+  subgraph W4["Week 4 · Checkout shell"]
+    PAYSETUP["Stripe account + Payment Element"]
+    COSHELL["Checkout: summary + email"]
+  end
+  subgraph W5["Week 5 · Tax + outcomes"]
+    TAX["Tax-code mapping + Stripe Tax total"]
+    OUTCOMES["Success / decline handling"]
+  end
+  subgraph W6["Week 6 · Confirm + vault"]
+    FILES["Admin: file + archive management"]
+    CONFIRM["Confirmation page + receipt capture"]
+  end
+  subgraph W7["Week 7 · Secure delivery"]
+    TOKEN["Tokenized downloads + packaging"]
+    LARGE["Range requests + link expiry"]
+  end
+  subgraph W8["Week 8 · Recovery"]
+    RECOVER["Recovery page + abuse protection"]
+    RETAIN["Retention + version policy"]
+  end
+  subgraph W9["Week 9 · Hardening"]
+    VIS["Transaction visibility"]
+    VERIFY["V-01…V-03 + end-to-end QA"]
+  end
+
+  INFRA --> ADMINCORE
+  INFRA --> PPCORE
+  GEN --> ADMINCORE
+  GEN --> PPCORE
+  ADMINCORE --> ADMINMEDIA
+  PPCORE --> PPMEDIA
+  ADMINMEDIA --> PPMEDIA
+  PPCORE --> PAYSETUP
+  PAYSETUP --> COSHELL
+  COSHELL --> TAX
+  PAYSETUP --> OUTCOMES
+  TAX --> FILES
+  OUTCOMES --> CONFIRM
+  ADMINMEDIA --> FILES
+  FILES --> TOKEN
+  CONFIRM --> TOKEN
+  TOKEN --> LARGE
+  TOKEN --> RECOVER
+  CONFIRM --> RECOVER
+  LARGE --> RETAIN
+  RECOVER --> RETAIN
+  RETAIN --> VIS
+  RECOVER --> VERIFY
+  TAX --> VERIFY
+```
+
+## 4. Full requirement register
+
+Every BRD requirement and supporting engineering task, its prerequisites, and its size, in delivery order.
+>>>>>>> f01f3a13ac42a94bee41d61e14a3cd2e42fa4e32
 
 | Wk | ID | Requirement | Prerequisites | Size |
 |---|---|---|---|---|
@@ -313,6 +421,7 @@ A flat index — every ID, its prerequisites, and its size, in delivery order. U
 
 ## 5. Weekly delivery sheets
 
+<<<<<<< HEAD
 This is the plan. Each week opens with what a customer or operator can actually do once it ships, then who's building what, then — requirement by requirement — the test written first and the condition that closes it out.
 
 ---
@@ -655,6 +764,85 @@ Green: no overlap and no horizontal scroll anywhere in the finished app, at any 
 **Closes V-01, V-02, V-03.** All three BRD §9 design-time verifications are formally re-run and signed off by both engineers before the Lead approves the release build.
 
 ---
+=======
+### Week 1 — Foundation & infrastructure (14.0 person-days)
+
+Stand up the AWS substrate everything else depends on, and lock in GEN-01…09 so downstream weeks never revisit them. No BRD acceptance criteria ship this week — it's pure enabling work.
+
+- **Engineer A:** INFRA-01 (M), INFRA-05 (S), INFRA-04 (S), GEN-07 (XS), GEN-09 (S), GEN-03 (XS)
+- **Engineer B:** INFRA-02 (M), INFRA-03 (M), GEN-01 (XS), GEN-02 (S), GEN-04 (XS), GEN-05 (XS), GEN-06 (XS), GEN-08 (S)
+- **Red:** CFN stack diffs against a checklist (bucket policy, GW routes, table keys) — the harness itself is the deliverable under test in Week 2.
+
+### Week 2 — Catalog core: Admin CRUD & Product Page identity (10.0 person-days)
+
+An operator can create a bare product record; a customer can load its URL and see title, vendor, price, and a purchase action. No images, rich text, or checkout yet.
+
+- **Engineer A (Admin):** API-01 (S), ADMIN-04 (S), ADMIN-01 (L)
+- **Engineer B (Product Page):** PP-01 (S), PP-09 (S), PP-04 (S), PP-05 (XS), PP-06 (XS), PP-07 (S)
+- **Red:** Jest + DOM-testing-library specs for PP-01/04/05/06/09 acceptance criteria; Lambda unit tests for ADMIN-01/04 against a seeded table.
+- **Green exit:** a seeded product renders correctly and CRUD round-trips through the Admin UI.
+
+### Week 3 — Rich content: images, description, availability (10.0 person-days)
+
+Products carry a real gallery and a formatted description; the operator can flip availability and see the storefront react.
+
+- **Engineer A (Admin):** ADMIN-06 (M), ADMIN-02 (M), ADMIN-03 (S)
+- **Engineer B (Product Page):** PP-02 (M), PP-03 (S), PP-08 (M)
+- **Red:** viewport-resize and crop assertions for PP-02/03; a stored-XSS payload fixture for PP-08's sanitization test.
+- **Green exit:** PP-01…09 all pass, closing the Product Page BRD section entirely.
+
+### Week 4 — Checkout shell & Stripe wiring (11.5 person-days)
+
+The Checkout Page exists with real line items, email capture, and an embedded Stripe Payment Element — payment isn't submitted for real yet.
+
+- **Engineer A (Stripe integration):** PAY-01 (S), PAY-06 (S), PAY-02 (M), CO-05 (M)
+- **Engineer B (Checkout page):** CO-01 (S), CO-04 (S), CO-02 (XS), CO-06 (S), ADMIN-08 (M)
+- **Red:** Stripe test-mode fixtures (test cards) wired into Jest via mocked PaymentIntents; ADMIN-08's tests seed two product types with distinct mappings ahead of Week 5.
+
+### Week 5 — Tax calculation & payment outcomes (10.0 person-days)
+
+A real Stripe test-card payment succeeds end-to-end with correct tax, or fails cleanly with a retry path.
+
+- **Engineer A (Tax & compliance):** PAY-07 (L), PAY-05 (S), PAY-04 (S)
+- **Engineer B (Totals & confirmation):** CO-03 (M), PAY-03 (L)
+- **Closes V-02 (partial)** — two product types now produce two distinct Stripe Tax codes on their PaymentIntents; full launch validation against Stripe's live code list happens in Week 9.
+- **Red:** two-product-type PaymentIntent diff test for PAY-07; a decline-card fixture for PAY-04; a network-trace assertion (no card data to our backend) for PAY-05.
+
+### Week 6 — Confirmation page & the file vault (11.0 person-days)
+
+Purchased files have somewhere real to live, in whatever structure the operator wants; the customer lands on a Confirmation Page that shows their receipt number.
+
+- **Engineer A (File management):** ADMIN-05 (XL)
+- **Engineer B (Confirmation):** CONF-01 (M), CONF-02 (S), DEL-01 (S), DEL-06 (M)
+- **Closes V-01** — a simulated delay in Stripe's receipt-number availability is handled by DEL-06c's polling/late-render behavior rather than a blank field.
+- **Red:** resumable-upload interruption test and a cumulative-size-cap test for ADMIN-05; a delayed-receipt-number fixture for DEL-06/V-01.
+
+### Week 7 — Secure, resumable delivery (10.0 person-days)
+
+The download link is a real, tokenized, attachment-disposed endpoint that survives a 1 GB transfer and packages multi-file products correctly.
+
+- **Engineer A (Token security):** DEL-02 (L), DEL-08 (M)
+- **Engineer B (Packaging & expiry):** DEL-09 (L), DEL-03 (M)
+- **Closes V-03** — a bare-file download of each representative renderable type (HTML, PDF, image) triggers Save-As in Chrome and Edge rather than in-page rendering.
+- **Red:** a `curl -C -` resume test for DEL-08; a direct-storage-path 403/404 test and a cross-transaction token test for DEL-02; an archive-hash-stability test for DEL-09.
+
+### Week 8 — Recovery & retention (9.0 person-days)
+
+A customer who lost their Confirmation Page can still get their file, safely, for 12 months — and the operator can't accidentally orphan a paying customer.
+
+- **Engineer A (Recovery page):** DEL-04 (L), DEL-05 (S)
+- **Engineer B (Abuse & retention):** DEL-10 (M), DEL-07 (L)
+- DEL-07 depends on DEL-04's endpoint existing — Engineer B starts it once Engineer A's recovery route lands mid-week, a same-week hand-off rather than a week-boundary one.
+- **Red:** a same-response test for valid-email/wrong-receipt vs. invalid-email (anti-enumeration) for DEL-07; a delete-with-active-entitlement confirmation-dialog test for DEL-10d.
+
+### Week 9 — Visibility & launch hardening (8.0 person-days)
+
+The operator can see what's happened without opening the Stripe Dashboard, and every design-time verification in BRD §9 is formally closed before ship.
+
+- **Engineer A (Admin visibility):** ADMIN-07 (M), V-03 (S), QA-RESP (S)
+- **Engineer B (Launch verification):** V-02 (S), E2E (L)
+- **Closes V-01, V-02, V-03** — all three BRD §9 design-time verifications are formally re-run and signed off by both engineers before the Lead approves the release build.
+>>>>>>> f01f3a13ac42a94bee41d61e14a3cd2e42fa4e32
 
 ## 6. Time estimate
 
@@ -663,6 +851,7 @@ Green: no overlap and no horizontal scroll anywhere in the finished app, at any 
 | Total effort (both engineers, red + green combined) | 93.5 person-days |
 | Average effort per engineer | ~46.75 person-days |
 | Calendar duration, 2 engineers in parallel | 9 weeks (45 working days) |
+<<<<<<< HEAD
 | Equivalent duration, one engineer alone | ~94 working days (~19 weeks) |
 
 | Week | Person-days |
@@ -680,6 +869,13 @@ Green: no overlap and no horizontal scroll anywhere in the finished app, at any 
 Weeks 1 and 6 run over nominal capacity — environment stand-up and the 1 GB file pipeline are genuinely heavier than a typical week. Weeks 8 and 9 run under it by design, so that overrun gets absorbed as launch-hardening buffer instead of turning into schedule risk. None of these numbers assume overtime; they're shown as-is so a slipping week is visible immediately rather than smoothed away.
 
 **Not counted above:** Stripe account and business verification (bank details, tax registration) and DNS/domain cutover are calendar time, not engineering time. They can run alongside Weeks 1–4 without adding to the 9-week total — but only if someone kicks them off on day one.
+=======
+| Equivalent duration, single engineer alone | ~94 working days (~19 weeks) |
+
+The nine weekly totals run 14 / 10 / 10 / 11.5 / 10 / 11 / 10 / 9 / 8 person-days — Week 1 (environment stand-up) and Week 6 (the 1 GB file-management pipeline) are the two genuine overflow weeks; Weeks 8–9 run under capacity by design, absorbing that overflow as launch-hardening buffer rather than schedule risk. None of the per-week figures assume overtime — they're presented as-is so a slipping week is visible immediately rather than smoothed away.
+
+**Not counted above:** Stripe account/business verification lead time (bank details, tax registration) and DNS/domain cutover are calendar-time, not engineering-time, and can run in parallel with Weeks 1–4 without adding to the 9-week figure — but only if kicked off on day one.
+>>>>>>> f01f3a13ac42a94bee41d61e14a3cd2e42fa4e32
 
 ---
 
